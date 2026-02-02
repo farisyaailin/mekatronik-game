@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cabaran Mekatronik RBT T3</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+
+        #game-container {
+            background-color: #34495e;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 80%;
+            max-width: 800px;
+        }
+
+        h1 { color: #f1c40f; margin-bottom: 5px; }
+        h3 { color: #ecf0f1; font-weight: normal; margin-top: 0; }
+
+        .slide-number {
+            font-size: 1.2rem;
+            color: #95a5a6;
+            margin-bottom: 20px;
+        }
+
+        #question-box {
+            font-size: 2rem;
+            font-weight: bold;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+            background: #2c3e50;
+            padding: 20px;
+            border: 2px solid #7f8c8d;
+            border-radius: 10px;
+        }
+
+        .action-area {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        /* Butang besar untuk paparan projektor */
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            color: white;
+            font-weight: bold;
+            width: 200px;
+        }
+
+        .btn:hover { transform: scale(1.05); }
+        
+        .btn-left { background-color: #e74c3c; } /* Merah - Salah */
+        .btn-right { background-color: #27ae60; } /* Hijau - Betul */
+        .btn-next { background-color: #3498db; width: 100%; display: none;} /* Biru - Seterusnya */
+
+        #result-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .correct-bg { background-color: #27ae60; }
+        .wrong-bg { background-color: #c0392b; }
+
+        .explanation {
+            font-size: 1.3rem;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        .direction-hint {
+            font-size: 1rem;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>CABARAN MEKATRONIK</h1>
+        <h3>Tingkatan 3: Reka Bentuk Mekatronik</h3>
+        
+        <div class="slide-number" id="slide-count">Soalan 1 / 13</div>
+
+        <div id="question-box">
+            </div>
+
+        <div class="action-area" id="buttons-container">
+            <div>
+                <div class="direction-hint">⬅️ Dongak Kiri</div>
+                <button class="btn btn-left" onclick="checkAnswer(false)">SALAH</button>
+            </div>
+            <div>
+                <div class="direction-hint">Dongak Kanan ➡️</div>
+                <button class="btn btn-right" onclick="checkAnswer(true)">BETUL</button>
+            </div>
+        </div>
+
+        <div id="result-box">
+            <h2 id="result-title"></h2>
+            <p class="explanation" id="result-explanation"></p>
+            <button class="btn btn-next" onclick="nextQuestion()" id="next-btn">Soalan Seterusnya ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Soalan (Berdasarkan perbualan sebelum ini)
+        const questions = [
+            { text: "Reka bentuk mekatronik hanyalah gabungan antara komponen elektrik dan mekanikal sahaja.", answer: false, note: "Mekatronik menggabungkan 4 elemen: Elektrik, Mekanikal, Elektronik, dan Kawalan." },
+            { text: "Gear, takal (pulley), dan tali sawat adalah contoh komponen mekanikal.", answer: true, note: "Tepat! Ia berfungsi memindahkan gerakan." },
+            { text: "Kipas siling biasa (tanpa sensor) adalah produk mekatronik yang lengkap.", answer: false, note: "Kipas biasa hanyalah elektromekanikal. Ia perlukan sistem kawalan pintar." },
+            { text: "Bateri berfungsi membekalkan tenaga elektrik kepada sistem.", answer: true, note: "Betul! Tanpa sumber kuasa, sistem tidak berfungsi." },
+            { text: "Lampu LED dan Perintang adalah contoh komponen mekanikal.", answer: false, note: "Salah. LED dan perintang adalah komponen ELEKTRONIK." },
+            { text: "Pemandu motor (Motor Driver) mengawal arah dan kelajuan putaran motor.", answer: true, note: "Tahniah! Ia jambatan antara mikropengawal dan motor." },
+            { text: "Pintu pagar automatik dan mesin basuh automatik adalah produk mekatronik.", answer: true, note: "Ya! Ada sensor, motor, elektronik dan pengaturcaraan." },
+            { text: "Fungsi penderia (sensor) adalah untuk menggerakkan gear dan roda.", answer: false, note: "Sensor mengesan INPUT. Motor yang menggerakkan roda." },
+            { text: "Mikropengawal berfungsi sebagai 'otak' yang memproses isyarat.", answer: true, note: "Tepat! Ia memproses arahan pengaturcaraan." },
+            { text: "Dalam gambar rajah blok, anak panah menunjukkan aliran isyarat dari Input > Proses > Output.", answer: true, note: "Hebat! Itu urutan yang betul." },
+            // Soalan Bonus
+            { text: "[BONUS] Pembaz (Buzzer) adalah peranti INPUT kerana ia mengeluarkan bunyi.", answer: false, note: "Buzzer adalah peranti OUTPUT." },
+            { text: "[BONUS] LDR adalah perintang yang berubah nilai mengikut cahaya.", answer: true, note: "Betul. LDR adalah sensor cahaya." },
+            { text: "[BONUS] Panel kawalan pada telefon pintar untuk kereta kawalan jauh adalah bahagian PROSES.", answer: false, note: "Panel kawalan telefon adalah INPUT. Mikropengawal adalah PROSES." }
+        ];
+
+        let currentIndex = 0;
+
+        function loadQuestion() {
+            // Reset UI
+            document.getElementById('question-box').innerText = questions[currentIndex].text;
+            document.getElementById('slide-count').innerText = `Pusingan ${currentIndex + 1} / ${questions.length}`;
+            
+            document.getElementById('result-box').style.display = 'none';
+            document.getElementById('buttons-container').style.display = 'flex';
+            document.getElementById('next-btn').style.display = 'none';
+            
+            // Reset warna background
+            document.getElementById('result-box').className = ''; 
+        }
+
+        function checkAnswer(userSaysTrue) {
+            const currentQ = questions[currentIndex];
+            const isCorrect = (userSaysTrue === currentQ.answer);
+
+            const resultBox = document.getElementById('result-box');
+            const title = document.getElementById('result-title');
+            const explanation = document.getElementById('result-explanation');
+
+            // Papar keputusan
+            document.getElementById('buttons-container').style.display = 'none';
+            resultBox.style.display = 'block';
+            document.getElementById('next-btn').style.display = 'block';
+
+            if (isCorrect) {
+                // Jika Cikgu tekan jawapan yang SEBENARNYA betul (bukan check jawapan murid, tapi reveal jawapan)
+                // Logik di sini: Kita paparkan apa jawapan sebenar soalan itu.
+                // Tapi untuk game show, butang di atas skrin mewakili "Jawapan Sebenar".
+            }
+
+            // Logik UI: Papar jawapan sebenar soalan
+            if (currentQ.answer === true) {
+                title.innerText = "JAWAPAN: BETUL ✅";
+                title.style.color = "#2ecc71"; // Hijau
+                resultBox.className = "correct-bg"; // Background visual
+            } else {
+                title.innerText = "JAWAPAN: SALAH ❌";
+                title.style.color = "#e74c3c"; // Merah
+                resultBox.className = "wrong-bg";
+            }
+            
+            // Override styles for cleanliness
+            resultBox.style.background = "rgba(0,0,0,0.3)"; 
+            explanation.innerText = currentQ.note;
+        }
+
+        // Modified Logic: The buttons on screen represent the USER's choice? 
+        // No, for a projector game, the buttons on screen should reveal the answer.
+        // Let's adjust the logic slightly.
+        
+        function checkAnswer(chosenAnswer) {
+            const currentQ = questions[currentIndex];
+            const resultBox = document.getElementById('result-box');
+            const title = document.getElementById('result-title');
+            const explanation = document.getElementById('result-explanation');
+
+            document.getElementById('buttons-container').style.display = 'none';
+            resultBox.style.display = 'block';
+            document.getElementById('next-btn').style.display = 'block';
+
+            // Check if the statement is actually True or False
+            if (currentQ.answer) {
+                // Statement is TRUE
+                title.innerText = "JAWAPAN SEBENAR: BETUL (Dongak Kanan)";
+                resultBox.style.border = "2px solid #2ecc71";
+            } else {
+                // Statement is FALSE
+                title.innerText = "JAWAPAN SEBENAR: SALAH (Dongak Kiri)";
+                resultBox.style.border = "2px solid #e74c3c";
+            }
+            
+            // Did the class get it right? (This is visual feedback for the answer)
+            explanation.innerText = currentQ.note;
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < questions.length) {
+                loadQuestion();
+            } else {
+                // Game Over
+                document.getElementById('game-container').innerHTML = `
+                    <h1>TAMAT PERMAINAN!</h1>
+                    <h3>Tahniah kepada semua murid RBT!</h3>
+                    <p>Sila kembali ke tempat duduk untuk aktiviti seterusnya.</p>
+                    <button class="btn btn-next" onclick="location.reload()">Main Semula 🔄</button>
+                `;
+            }
+        }
+
+        // Keyboard Shortcuts (Arrow Left / Right)
+        document.addEventListener('keydown', function(event) {
+            if(document.getElementById('buttons-container').style.display !== 'none') {
+                if(event.key === "ArrowLeft") {
+                    checkAnswer(false); // Cikgu tekan Left Arrow untuk reveal jawapan Salah
+                } else if(event.key === "ArrowRight") {
+                    checkAnswer(true); // Cikgu tekan Right Arrow untuk reveal jawapan Betul
+                }
+            } else {
+                if(event.key === "Enter" || event.key === "ArrowRight") {
+                    nextQuestion();
+                }
+            }
+        });
+
+        // Mula
+        loadQuestion();
+
+    </script>
+</body>
+</html>
